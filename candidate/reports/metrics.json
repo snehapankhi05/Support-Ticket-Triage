@@ -1,0 +1,100 @@
+{
+  "tickets": 300,
+  "auto_labeled": 227,
+  "needs_review": 73,
+  "auto_label_rate": 0.7566666666666667,
+  "review_rate": 0.24333333333333335,
+  "review_category_kept": 35,
+  "review_priority_urgent": 1,
+  "review_fully_blank": 37,
+  "noise_tickets": 4,
+  "safety_urgent_tickets": 27,
+  "review_reason_counts": {
+    "low_priority_margin": 39,
+    "rule_model_disagree": 18,
+    "empty_or_noise": 4,
+    "low_category_margin": 14,
+    "urgent_safety_conflict": 3,
+    "urgent_unconfirmed": 6
+  },
+  "auto_category_counts": {
+    "Account": 70,
+    "Technical": 59,
+    "Billing": 54,
+    "Shipping": 24,
+    "Other": 20
+  },
+  "auto_priority_counts": {
+    "High": 104,
+    "Low": 81,
+    "Urgent": 23,
+    "Medium": 19
+  },
+  "embedding_category_counts": {
+    "Account": 89,
+    "Billing": 76,
+    "Technical": 70,
+    "Shipping": 42,
+    "Other": 23
+  },
+  "embedding_priority_counts": {
+    "High": 140,
+    "Low": 109,
+    "Medium": 36,
+    "Urgent": 15
+  },
+  "category_margin_all": {
+    "min": 0.0001427125571787924,
+    "p10": 0.04367595429423597,
+    "p25": 0.09217224793067369,
+    "p50": 0.1547747607748012,
+    "p75": 0.2434572489970772,
+    "p90": 0.3385218680536813,
+    "max": 0.44774880721760535,
+    "mean": 0.17398368011059354
+  },
+  "priority_margin_all": {
+    "min": 0.0003862398004038925,
+    "p10": 0.00968751348084372,
+    "p25": 0.028488923044766398,
+    "p50": 0.071933325782608,
+    "p75": 0.11635362992416862,
+    "p90": 0.16732283672551834,
+    "max": 0.25964414276452086,
+    "mean": 0.08069691733419555
+  },
+  "agreement_category_embedding_vs_rules": {
+    "n": 180,
+    "cohen_kappa": 0.8658773854369334,
+    "observed_agreement": 0.9
+  },
+  "agreement_priority_embedding_vs_rules": {
+    "n": 61,
+    "cohen_kappa": 0.37731568998109644,
+    "observed_agreement": 0.5573770491803278
+  },
+  "duplicate_rows_in_groups": 20,
+  "duplicate_groups_inconsistent": 0,
+  "thresholds": {
+    "category_margin_min": 0.02,
+    "priority_margin_min": 0.015
+  },
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "timing_seconds": {
+    "model_init_seconds": 1.585,
+    "first_embed_seconds": 8.645,
+    "steady_state_embed_seconds": 8.538,
+    "prototype_and_score_seconds": 0.7,
+    "total_seconds": 20.789,
+    "steady_state_tickets_per_second": 35.14
+  },
+  "notes": [
+    "No ground-truth labels exist. Cohen's kappa is agreement between two automatic methods, not accuracy.",
+    "Auto-labeled tickets that disagreed with a high-precision rule were abstained, so production labels are not an independent test of the rules.",
+    "Cosine scores are similarities, not calibrated probabilities.",
+    "Urgent is auto-applied only when a safety pattern matches. An embedding-only Urgent is sent to review.",
+    "A review row keeps its category only when the category margin is healthy and the only problem is priority.",
+    "A safety-pattern match is never auto-labeled Low or Medium.",
+    "If safety matches and the embedding says High or Urgent, the written priority stays Urgent even when the category is sent to review."
+  ]
+}

@@ -1,0 +1,74 @@
+id,subject,reason,embedding_category,embedding_priority,category_margin,priority_margin,safety_urgent
+T-0001,Wrong item received,low_priority_margin,Shipping,High,0.05897293398324366,0.0029278392459538005,False
+T-0002,Updating my card,low_priority_margin,Billing,Low,0.2679223376362613,0.004669254102862785,False
+T-0003,Business enquiry,low_priority_margin|rule_model_disagree,Shipping,Low,0.028777562498606246,0.011411077746424692,False
+T-0007,help,empty_or_noise,Technical,High,0.07777786227417069,0.021441601558899764,False
+T-0009,Minor issue,low_category_margin|urgent_safety_conflict,Shipping,Low,0.015871207542777765,0.11000871896928055,True
+T-0019,Update my details,low_priority_margin,Account,High,0.2980555653377256,0.001973714106448421,False
+T-0021,Tracking not updating,rule_model_disagree,Technical,Low,0.05150768801554734,0.01995020912045642,False
+T-0024,Charges I did not make,urgent_safety_conflict,Billing,Low,0.08241317656177857,0.019813371077860853,True
+T-0034,Arrived damaged,urgent_unconfirmed,Shipping,Urgent,0.12339136547044882,0.021955420034352136,False
+T-0043,Reseller question,low_priority_margin|rule_model_disagree,Shipping,Medium,0.050932220348346824,0.011092974516714177,False
+T-0045,Tracking non aggiornato,low_priority_margin,Shipping,Medium,0.021006376830122686,0.001108012499587696,False
+T-0059,Data privacy request,low_priority_margin|urgent_unconfirmed,Account,Urgent,0.03617504162689905,0.014018588733929804,False
+T-0062,Locked out of my account,low_priority_margin,Account,High,0.3607851529291948,0.012833818926096974,False
+T-0064,Invoice for my records,low_priority_margin,Billing,Medium,0.18723201637742737,0.014121825182306966,False
+T-0080,Partnership enquiry,low_category_margin|rule_model_disagree,Shipping,Low,0.014556672146955218,0.03162532540787255,False
+T-0084,Change email address,low_priority_margin,Account,High,0.2589918738708835,0.000736487475423292,False
+T-0093,(no subject),empty_or_noise,Other,Low,0.36733891221376025,0.2047057056329106,False
+T-0095,Change delivery address,low_category_margin,Shipping,Low,0.018681142091214964,0.03403158566833152,False
+T-0097,Invoice copy,low_priority_margin,Billing,Medium,0.1702327284016944,0.007543393668207443,False
+T-0099,THIS IS RIDICULOUS,urgent_unconfirmed,Technical,Urgent,0.2529898799371017,0.046228213297755644,False
+T-0100,Tracking not updating,low_category_margin|rule_model_disagree,Technical,Medium,0.00535216950908568,0.021609746502698535,False
+T-0104,Change delivery address,low_category_margin,Billing,Low,0.00910348192537963,0.059422707830877136,False
+T-0105,Data privacy request,low_priority_margin,Account,Medium,0.17317723830324927,0.009402399527300875,False
+T-0116,How do I set up a routine?,low_category_margin,Technical,Low,0.0069251529917750965,0.12002180766935401,False
+T-0120,Data privacy request,low_priority_margin|urgent_unconfirmed,Account,Urgent,0.06441560155002418,0.0011415423367179267,False
+T-0121,Charged twice,low_priority_margin,Billing,Low,0.21363168207153965,0.0018682778192995741,False
+T-0126,Promo code not applied,low_priority_margin,Billing,Medium,0.133352378605132,0.005557618653486918,False
+T-0128,Arrived damaged,urgent_unconfirmed,Shipping,Urgent,0.15108285098680818,0.04333946369402136,False
+T-0140,Business enquiry,low_priority_margin,Shipping,Medium,0.11180348029934795,0.014090629553165979,False
+T-0144,Service down for our company,low_category_margin,Technical,High,0.004644611218375783,0.11343954858237693,True
+T-0149,Promo code not applied,low_priority_margin,Billing,Medium,0.04980447748816452,0.0014181575226530074,False
+T-0150,Change delivery address,rule_model_disagree,Account,Low,0.022198832851826,0.13049649877508285,False
+T-0153,Cannot use the app at all,low_category_margin,Account,High,0.008922513626495654,0.13526218710574422,False
+T-0157,Feature suggestion,low_priority_margin,Other,Low,0.1271234503013635,0.0011537828225033353,False
+T-0159,Question sur l'application,low_priority_margin,Account,High,0.17148201561564058,0.009227777568313777,False
+T-0170,No tracking updates,low_category_margin|rule_model_disagree,Technical,Low,0.019769647714847738,0.07523787426180933,False
+T-0173,Promo code not applied,low_priority_margin,Billing,Low,0.03672644452263374,0.0027524575149913133,False
+T-0175,Reseller question,rule_model_disagree,Shipping,Medium,0.12030927894399263,0.052245167605508014,False
+T-0178,Request for my data,low_priority_margin,Account,Medium,0.049876289091168535,0.00436854059865216,False
+T-0181,App crashes on start,rule_model_disagree,Technical,High,0.12011117704814933,0.1291441912253508,False
+T-0183,Double charge on my card,low_priority_margin,Billing,Low,0.2923989154097928,0.0022439845619862953,False
+T-0186,Updating my card,low_priority_margin,Billing,High,0.21788477986574917,0.01244527104900156,False
+T-0187,Promo code not applied,low_priority_margin,Billing,Medium,0.14093978070566804,0.009719192809015148,False
+T-0200,Change delivery address,low_category_margin|rule_model_disagree,Account,Low,0.019042565225449448,0.08274163954315675,False
+T-0202,Updating my card,rule_model_disagree,Account,High,0.04245963907477179,0.08346542752946062,False
+T-0213,Subscription renewed without notice,low_priority_margin,Billing,Low,0.06779397396529563,0.002276548149861224,False
+T-0214,Change delivery address,low_category_margin|rule_model_disagree,Billing,Low,0.0024819560730241497,0.0668711428333264,False
+T-0218,Duplicate payment,low_priority_margin,Billing,Low,0.34171570306084553,0.005739491718846718,False
+T-0222,Broken on arrival,low_category_margin,Technical,High,0.010356995653751089,0.10628106633025813,False
+T-0224,Unbelievable,low_category_margin|urgent_unconfirmed,Billing,Urgent,0.005474539741091855,0.05531914391643866,False
+T-0226,Updating my card,rule_model_disagree,Account,High,0.09220246960158307,0.10483187809578981,False
+T-0228,Re: Re: Fwd:,empty_or_noise,Account,High,0.05612751831998253,0.04004622913924136,False
+T-0229,How do I set up a routine?,low_priority_margin,Account,Low,0.19841163704918055,0.0009737166896578164,False
+T-0234,Updating my card,rule_model_disagree,Account,High,0.07778320683682499,0.10202642460219216,False
+T-0238,Updating my card,low_priority_margin,Billing,Low,0.29167333777780347,0.008185667540328234,False
+T-0240,Order has not arrived,low_priority_margin,Shipping,Low,0.20752923994501948,0.005424703270067277,False
+T-0242,Change email address,low_priority_margin,Account,Low,0.28100058320997556,0.0003862398004038925,False
+T-0244,Update my details,low_priority_margin,Account,Low,0.29282228975459274,0.00935286074442171,False
+T-0245,Suggestion for the app,rule_model_disagree,Technical,Medium,0.04398726137321696,0.022871325967192657,False
+T-0249,Suggestion,low_priority_margin,Other,Low,0.04234550236878287,0.0022134481118371296,False
+T-0252,गलत सामान मिला,low_priority_margin,Shipping,High,0.19523937771258643,0.0029613609718661393,False
+T-0253,Reseller question,rule_model_disagree,Shipping,Medium,0.12030927894399263,0.052245167605508014,False
+T-0254,Received the wrong product,low_priority_margin,Shipping,Medium,0.1551652653559239,0.014561533673902172,False
+T-0258,How do I set up a routine?,low_priority_margin,Account,High,0.18402610335202696,0.0007619844543687582,False
+T-0261,???,empty_or_noise,Billing,High,0.042536614707682496,0.018198531896996217,False
+T-0271,No tracking updates,rule_model_disagree,Technical,Low,0.06997929338845632,0.07105102219882153,False
+T-0276,Broken on arrival,low_priority_margin,Shipping,High,0.09723176121014426,0.004085164914212347,False
+T-0281,Renewal charge,low_category_margin,Billing,High,0.0001427125571787924,0.026172031407228125,False
+T-0282,Subscription renewed without notice,low_priority_margin,Billing,High,0.09816166566720075,0.002769877671083276,False
+T-0285,Charges I did not make,urgent_safety_conflict,Billing,Low,0.14609805446908242,0.06399046443743306,True
+T-0288,Reseller question,rule_model_disagree,Shipping,Medium,0.04594324898598151,0.015149930489406827,False
+T-0289,Subscription renewed without notice,low_priority_margin,Billing,High,0.021805356166851975,0.008924719687461669,False
+T-0290,Tracking not updating,low_priority_margin,Shipping,Medium,0.1434272607515764,0.002415331839796031,False
