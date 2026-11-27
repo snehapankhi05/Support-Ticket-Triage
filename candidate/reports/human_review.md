@@ -4,8 +4,8 @@ Tickets in queue: 73 of 300.
 
 A ticket is here because the system refused to finish the label.
 Category is filled only when the topic margin was healthy and nothing else was wrong.
-Priority is filled only when a safety pattern matches and the embedding already says High or Urgent.
-Otherwise priority is blank. The last column is the unused embedding guess.
+Priority is Urgent when a safety pattern matches, including when the embedding said Low or Medium.
+needs_review=yes is not an approval. The last column is the embedding guess.
 This file is the work list, not a scored gold set.
 
 ## Reason counts
@@ -25,10 +25,10 @@ This file is the work list, not a scored gold set.
 | T-0002 | Updating my card | low_priority_margin | Billing | (blank) | Billing / Low |
 | T-0003 | Business enquiry | low_priority_margin|rule_model_disagree | (blank) | (blank) | Shipping / Low |
 | T-0007 | help | empty_or_noise | (blank) | (blank) | Technical / High |
-| T-0009 | Minor issue | low_category_margin|urgent_safety_conflict | (blank) | (blank) | Shipping / Low |
+| T-0009 | Minor issue | low_category_margin|urgent_safety_conflict | (blank) | Urgent | Shipping / Low |
 | T-0019 | Update my details | low_priority_margin | Account | (blank) | Account / High |
 | T-0021 | Tracking not updating | rule_model_disagree | (blank) | (blank) | Technical / Low |
-| T-0024 | Charges I did not make | urgent_safety_conflict | (blank) | (blank) | Billing / Low |
+| T-0024 | Charges I did not make | urgent_safety_conflict | (blank) | Urgent | Billing / Low |
 | T-0034 | Arrived damaged | urgent_unconfirmed | (blank) | (blank) | Shipping / Urgent |
 | T-0043 | Reseller question | low_priority_margin|rule_model_disagree | (blank) | (blank) | Shipping / Medium |
 | T-0045 | Tracking non aggiornato | low_priority_margin | Shipping | (blank) | Shipping / Medium |
@@ -90,7 +90,7 @@ This file is the work list, not a scored gold set.
 | T-0276 | Broken on arrival | low_priority_margin | Shipping | (blank) | Shipping / High |
 | T-0281 | Renewal charge | low_category_margin | (blank) | (blank) | Billing / High |
 | T-0282 | Subscription renewed without notice | low_priority_margin | Billing | (blank) | Billing / High |
-| T-0285 | Charges I did not make | urgent_safety_conflict | (blank) | (blank) | Billing / Low |
+| T-0285 | Charges I did not make | urgent_safety_conflict | (blank) | Urgent | Billing / Low |
 | T-0288 | Reseller question | rule_model_disagree | (blank) | (blank) | Shipping / Medium |
 | T-0289 | Subscription renewed without notice | low_priority_margin | Billing | (blank) | Billing / High |
 | T-0290 | Tracking not updating | low_priority_margin | Shipping | (blank) | Shipping / Medium |

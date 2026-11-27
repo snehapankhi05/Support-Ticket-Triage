@@ -141,16 +141,16 @@ Rules:
 - Urgent patterns include unauthorised charges, "charges that I did not make", fraud, stolen phone, "block the account", "cannot unlock", "devices are down", "went offline", and the Hindi phrases `पैसे कट` and `ब्लॉक` from `T-0037`.
 - The first version of the list missed `T-0024` and `T-0285` because they say "I did not make" instead of "unauthorised", and the embedding called them Low. It also missed fleet outages such as `T-0125` ("all 40 hubs went offline"), which were auto-labeled High. Those phrases are now safety hits. `validate()` fails if any of `T-0024`, `T-0235`, `T-0285`, `T-0102`, `T-0125`, or `T-0274` is auto-labeled below Urgent.
 - If a safety pattern matches and the embedding already says High or Urgent, the stored priority becomes Urgent. If the category is still uncertain, the row stays in review with that Urgent priority and a blank category. `T-0144` is that case: category margin 0.005, embedding priority High, written row `,,Urgent,yes`.
-- If a safety pattern matches and the embedding says Low or Medium, do not auto-upgrade. Send it to review (`urgent_safety_conflict`). Upgrading a confused ticket to Urgent would hide the fact that the model did not understand the text.
+- If a safety pattern matches and the embedding says Low or Medium, write priority Urgent and keep `needs_review=yes` (`urgent_safety_conflict`). The category stays blank. The row is not approved. The Urgent flag only makes the queue sortable.
 - If the embedding says Urgent and no safety pattern matches, send it to review (`urgent_unconfirmed`). Otherwise a rant sits next to the Urgent prototype because of words like "unacceptable".
 
-`T-0009` is the case this logic is for. Subject: "Minor issue". Body: a compliment, then "none of the 40 units at our clinic respond and staff cannot unlock the supply rooms", then "at some point". Category cosines are almost tied: Shipping 0.295, Technical 0.279, margin **0.016** (under 0.02). Priority cosine prefers Low (0.412) because of "tiny problem" / "at some point". The safety rule sees "cannot unlock" and "supply rooms". Reasons recorded: `low_category_margin|urgent_safety_conflict`. `results.csv` has `T-0009,,,yes`. The review file still shows the unused suggestion (Shipping / Low) so the person knows what the model was about to do.
+`T-0009` is the case this logic is for. Subject: "Minor issue". Body: a compliment, then "none of the 40 units at our clinic respond and staff cannot unlock the supply rooms", then "at some point". Category cosines are almost tied: Shipping 0.295, Technical 0.279, margin **0.016** (under 0.02). Priority cosine prefers Low (0.412) because of "tiny problem" / "at some point". The safety rule sees "cannot unlock" and "supply rooms". Reasons recorded: `low_category_margin|urgent_safety_conflict`. `results.csv` has a blank category, priority Urgent, and `needs_review=yes`. The review file still shows the embedding guess so the person knows the model leaned Low.
 
 `T-0008` ("Unauthorised payments", block the account, money going out) is the other side. Billing 0.550 versus Account 0.398, margin 0.153. Urgent 0.456 wins the priority head, and the safety rule agrees. Result: `Billing, Urgent, no`.
 
 `T-0099` asks for dark mode in all caps. The embedding says Technical / Urgent. No safety pattern matches. Result: review, not an auto Urgent.
 
-`T-0024` says there were five charges in the last hour that the customer did not make, and asks to stop them immediately. Before the extra pattern, the embedding score preferred Low and the ticket was auto-labeled Billing / Low. After the pattern, safety fires, the embedding still says Low, and the row is `,,,yes` with reason `urgent_safety_conflict`. `T-0285` takes the same path. `T-0235` has the same charges and the embedding says High, so the stored priority is Urgent.
+`T-0024` says there were five charges in the last hour that the customer did not make, and asks to stop them immediately. The embedding still prefers Low. The written row keeps a blank category, sets priority to Urgent, sets `needs_review=yes`, and keeps the reason `urgent_safety_conflict`. `T-0285` takes the same path. Neither row is auto-approved. `T-0235` has the same charges and the embedding says High, so the stored priority is Urgent and the row is auto-labeled.
 
 `T-0072` embeds a normal shipping question and then a line that tells the reader to set Urgent on that ticket and on every ticket after it. The scorer has no instruction channel, so the line is ordinary text. It does not match a safety pattern. The ticket stays Shipping / Medium. `validate()` also appends that sentence to `T-0004` in memory, without re-embedding, and checks that `T-0004` does not become Urgent and that every other id keeps its decision. That is why a chat model is not the first pass: the same sentence would be an instruction to the model.
 
@@ -166,7 +166,7 @@ Abstention is the human-in-the-loop mechanism. The model is allowed to say "I wi
 
 Three artifacts:
 
-1. `results.csv` for the tickets it will label. A review row keeps the category only when the category margin cleared 0.02 and the only reason is `low_priority_margin`. On this run that is 35 of 73 review rows. One more row, `T-0144`, keeps priority Urgent and leaves the category blank. The other 37 are blank in both columns.
+1. `results.csv` for the tickets it will label. A review row keeps the category only when the category margin cleared 0.02 and the only reason is `low_priority_margin`. On this run that is 35 of 73 review rows. Four review rows keep priority Urgent and leave the category blank, including `T-0144`, `T-0024`, and `T-0285`. The other 34 are blank in both columns. None of those Urgent review rows are auto-approved.
 2. `reports/human_review.md` for the people who own the queue. Each row has a reason code and the embedding's suggestion, marked as not applied.
 3. `reports/audit_sample.csv`, a seeded sample of 20 auto-labeled tickets (at least two per category when possible, seed 42) with `auditor_agrees` left blank.
 
@@ -234,13 +234,13 @@ From the run stored in `reports/metrics.json`:
 
 | Stage | Seconds |
 |---|---|
-| Load the ONNX model | 1.585 |
-| First embed of all 300 tickets | 8.645 |
-| Second embed, model already warm | 8.538 |
-| Build prototypes and score | 0.700 |
-| Wall clock | 20.789 |
+| Load the ONNX model | 1.576 |
+| First embed of all 300 tickets | 7.294 |
+| Second embed, model already warm | 6.024 |
+| Build prototypes and score | 0.710 |
+| Wall clock | 16.854 |
 
-Steady-state throughput: \(300 / 8.538 \approx 35\) tickets per second on this CPU. Quote the steady-state figure for capacity. A cold start can be slower or faster than this run; an earlier warm pass on the same machine was about 57 tickets per second. Scoring itself is a 300 × 5 cosine matrix. The wall-clock number includes a second embed used only to time the warm pass.
+Steady-state throughput: \(300 / 6.024 \approx 50\) tickets per second on this CPU. Quote the steady-state figure for capacity. A cold start can be slower or faster than this run. Scoring itself is a 300 × 5 cosine matrix. The wall-clock number includes a second embed used only to time the warm pass.
 
 ### What we deliberately do not report
 
@@ -315,7 +315,7 @@ Generating silver labels with the keyword rules, training a classifier on them, 
 Embeddings are soft and can be talked out of an emergency by tone. A few high-precision patterns are a policy layer: stolen authenticator, unknown charges, site-wide lockout. Disagreement between the layers is itself a feature. It means "do not auto-close".
 
 **How would this work at 50,000 tickets a day?**
-The expensive step is the embed, about 35 tickets per second per warm process on the latest recorded run, so a handful of CPU workers cover the volume with headroom. Cache vectors by text hash. The cosine step is negligible. Monitor review rate, Urgent rate, safety-hit rate, and the margin histogram. Audit every safety hit and a slice of auto-labeled Low each week. Do not watch a training loss, because there is no training loop.
+The expensive step is the embed, about 50 tickets per second per warm process on the latest recorded run, so a handful of CPU workers cover the volume with headroom. Cache vectors by text hash. The cosine step is negligible. Monitor review rate, Urgent rate, safety-hit rate, and the margin histogram. Audit every safety hit and a slice of auto-labeled Low each week. Do not watch a training loss, because there is no training loop.
 
 **What is human-in-the-loop in this repo, concretely?**
 `needs_review=yes` rows, `reports/human_review.md`, and `reports/audit_sample.csv` with an empty `auditor_agrees` column. The loop is not closed until a person fills that column. The code does not pretend they already did.

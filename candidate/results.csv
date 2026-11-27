@@ -7,7 +7,7 @@ T-0005,Account,High,no
 T-0006,Account,High,no
 T-0007,,,yes
 T-0008,Billing,Urgent,no
-T-0009,,,yes
+T-0009,,Urgent,yes
 T-0010,Technical,High,no
 T-0011,Billing,Low,no
 T-0012,Shipping,Medium,no
@@ -22,7 +22,7 @@ T-0020,Account,Urgent,no
 T-0021,,,yes
 T-0022,Account,High,no
 T-0023,Account,High,no
-T-0024,,,yes
+T-0024,,Urgent,yes
 T-0025,Account,High,no
 T-0026,Billing,Urgent,no
 T-0027,Shipping,Low,no
@@ -283,7 +283,7 @@ T-0281,,,yes
 T-0282,Billing,,yes
 T-0283,Technical,High,no
 T-0284,Technical,High,no
-T-0285,,,yes
+T-0285,,Urgent,yes
 T-0286,Shipping,High,no
 T-0287,Billing,Urgent,no
 T-0288,,,yes

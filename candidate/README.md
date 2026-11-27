@@ -15,7 +15,10 @@ Python 3.11. From this folder:
 ```bash
 pip install -r requirements.txt
 python triage.py
+python triage.py --check
 ```
+
+`python triage.py` embeds the tickets and writes `results.csv` and `reports/`. `python triage.py --check` only reads those saved files. It does not download a model and it does not overwrite the results.
 
 The first run downloads `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (ONNX, about 0.22 GB) into the local FastEmbed cache. No API key is required. Later runs reuse the cache.
 
@@ -27,12 +30,12 @@ The first run downloads `sentence-transformers/paraphrase-multilingual-MiniLM-L1
 |---|---|
 | `results.csv` | 300 rows: `id`, `category`, `priority`, `needs_review` |
 | `reports/metrics.json` | Counts, margins, agreement, timing |
-| `reports/human_review.md` | Queue of tickets the model refused to label |
+| `reports/human_review.md` | Tickets that were not fully auto-approved. Some still have a category or a priority |
 | `reports/human_review.csv` | Same queue in CSV |
 | `reports/audit_sample.csv` | 20 auto-labeled tickets for a person to mark |
 | `reports/scores.csv` | Per-ticket similarities, margins, and rule outputs |
 
-`needs_review` is `yes` or `no`. Category on a review row is filled only when the topic margin is healthy and priority is the only open question. Priority on a review row is filled only when a safety pattern matches and the embedding already says High or Urgent (`T-0144` is the one such row). Every other review row leaves priority empty. Noise, category ties, rule clashes, and safety conflicts that the embedding scored Low or Medium leave both labels empty.
+`needs_review` is `yes` or `no`. The human review queue is every row with `yes`. Those tickets were not fully auto-approved. A category or a priority on that row is not an approval. Category is filled only when the topic margin is healthy and priority is the only open question. Priority is Urgent when a safety pattern matches, even if the embedding said Low or Medium. Noise, category ties, and rule clashes still leave both labels empty.
 
 Allowed categories: Billing, Technical, Account, Shipping, Other.
 Allowed priorities: Low, Medium, High, Urgent.
@@ -56,7 +59,7 @@ The encoder is FastEmbed's ONNX build of `sentence-transformers/paraphrase-multi
 
 Two heads run on the same vector: one for category, one for priority. Each head compares the ticket with the mean embedding of a few short class descriptions. The winning class is the nearest prototype. Confidence is the gap between the best and second-best cosine, not a probability.
 
-A separate rule layer does not train anything. It only fires on narrow patterns (invoice, tracking, password reset, reseller, and similar). If that rule names one category and the embedding names another, the ticket goes to review with both labels empty. Urgent language can raise priority to Urgent: fraud, "charges I did not make", a stolen authenticator, a clinic lockout, a fleet that went offline, and the Hindi "block my account" wording. If the embedding says Low or Medium while that safety rule says Urgent, both labels are cleared and the ticket goes to review. A safety hit is never auto-labeled Low or Medium. If the embedding says Urgent and the safety rule does not, the ticket also goes to review, so a shouted feature request is not filed as an emergency.
+A separate rule layer does not train anything. It only fires on narrow patterns (invoice, tracking, password reset, reseller, and similar). If that rule names one category and the embedding names another, the ticket goes to review with both labels empty. Urgent language can raise priority to Urgent: fraud, "charges I did not make", a stolen authenticator, a clinic lockout, a fleet that went offline, and the Hindi "block my account" wording. If the embedding says Low or Medium while that safety rule says Urgent, the category stays blank, the priority is written as Urgent, and `needs_review` stays `yes`. That is not an approval. A safety hit is never auto-labeled Low or Medium. If the embedding says Urgent and the safety rule does not, the ticket also goes to review, so a shouted feature request is not filed as an emergency.
 
 ## Measured run
 
@@ -68,8 +71,8 @@ These figures are from `reports/metrics.json` after `python triage.py` on this m
 | Auto-labeled | 227 (75.7%) |
 | Sent to review | 73 (24.3%) |
 | Review rows that keep a category | 35 |
-| Review rows marked Urgent with no category | 1 (`T-0144`) |
-| Review rows with both labels empty | 37 |
+| Review rows marked Urgent and not approved | 4 (includes `T-0144`, `T-0024`, and `T-0285`) |
+| Review rows with both labels empty | 34 |
 | Empty or noisy tickets | 4 |
 | Safety-urgent pattern matches | 27 |
 | Duplicate texts with different decisions | 0 (20 rows sit in duplicate groups) |
@@ -77,11 +80,11 @@ These figures are from `reports/metrics.json` after `python triage.py` on this m
 | Priority agreement vs rules | 55.7% observed, Cohen's kappa 0.377, on 61 tickets where the rule named a priority |
 | Category margin (median cosine gap) | 0.155 |
 | Priority margin (median cosine gap) | 0.072 |
-| Model load | 1.59 s |
-| First embed of 300 tickets | 8.65 s |
-| Steady-state embed | 8.54 s (35 tickets/s) |
-| Prototype scoring | 0.70 s |
-| Wall clock | 20.8 s |
+| Model load | 1.58 s |
+| First embed of 300 tickets | 7.29 s |
+| Steady-state embed | 6.02 s (50 tickets/s) |
+| Prototype scoring | 0.71 s |
+| Wall clock | 16.9 s |
 
 Auto-labeled categories: Account 70, Technical 59, Billing 54, Shipping 24, Other 20.
 Auto-labeled priorities: High 104, Low 81, Medium 19, Urgent 23.
@@ -98,14 +101,13 @@ The queue is `reports/human_review.md` (and the same rows in `reports/human_revi
 
 Priority is cleared and `needs_review` is `yes` when the priority cosine gap is below 0.015 and no safety rule has already chosen Urgent. If that is the only problem and the category gap is at least 0.02, the category stays.
 
-If a safety pattern matches and the embedding says High or Urgent, the written priority is Urgent even when the category is unclear. `T-0144` ("Service down for our company") has a category margin of 0.005, so its category is blank, its priority is Urgent, and it stays in review.
+If a safety pattern matches, the written priority is Urgent even when the category is unclear or the embedding said Low or Medium. The row stays in review unless the category was also confident and the embedding already said High or Urgent. `T-0144` has a category margin of about 0.005, so its category is blank, its priority is Urgent, and it stays in review. `T-0024` and `T-0285` are the same shape with an embedding of Low: blank category, Urgent, `needs_review=yes`, reason `urgent_safety_conflict`.
 
 Both labels are cleared when any of these hold:
 
 - The text is empty, `help` / `help`, keyboard mash, or only "Sent from my phone".
 - The category cosine gap is below 0.02.
 - The high-precision rule and the embedding name different categories.
-- A safety pattern says Urgent and the embedding says Low or Medium.
 - The embedding says Urgent and no safety pattern confirms it.
 
 Identical normalized text always gets the same decision. Pasted device logs are collapsed to one sentence so a 15,000-character log cannot dominate the vector. Customer name and timestamp are not used as features.
@@ -114,7 +116,7 @@ Identical normalized text always gets the same decision. Pasted device logs are 
 
 - `T-0007`, `T-0093`, `T-0228`, `T-0261` are noise and go to review.
 - `T-0008` (unauthorised card use) is auto-labeled Urgent.
-- `T-0024` and `T-0285` ("charges I did not make") trip the safety rule. The embedding says Low, so both go to review instead of being auto-labeled Low.
+- `T-0024` and `T-0285` ("charges I did not make") trip the safety rule. The embedding says Low, so both stay in review with priority Urgent and a blank category. They are not auto-approved.
 - `T-0235` is the same charge pattern plus a lockout. The embedding says High, so the safety rule raises it to Urgent.
 - `T-0102`, `T-0125`, and `T-0274` (fleet offline) are auto-labeled Urgent.
 - `T-0144` is the same kind of outage with an unclear category. It is reviewed as Urgent, not auto-labeled and not left as a blank priority.
@@ -128,9 +130,9 @@ Identical normalized text always gets the same decision. Pasted device logs are 
 
 ## Design note: 50,000 tickets a day
 
-- Batch embeddings on CPU ONNX workers and cache vectors by a hash of the cleaned text. Re-embed only when the model or the prototype text changes, and store that version on every prediction. On this machine a warm pass embeds about 35 tickets a second, so a handful of workers cover 50,000 a day. The cosine step is a matrix multiply (0.70 s here for 300 tickets, including prototype setup).
+- Batch embeddings on CPU ONNX workers and cache vectors by a hash of the cleaned text. Re-embed only when the model or the prototype text changes, and store that version on every prediction. On this machine a warm pass embeds about 50 tickets a second, so a handful of workers cover 50,000 a day. The cosine step is a matrix multiply (0.71 s here for 300 tickets, including prototype setup).
 - Keep the safety rules in versioned code next to the model. They exist for fraud, lockouts, and "everything is down", including a calm subject line. Raw ticket text is untrusted: `T-0072` tells the reader to set Urgent on every following ticket, and the local scorer ignores that instruction.
-- Abstain on a thin margin, on a rule/model clash, and on an unconfirmed Urgent. If safety matches and the priority head already says High or Urgent, keep the Urgent flag on the review row so the queue can sort it.
+- Abstain on a thin margin, on a rule/model clash, and on an unconfirmed Urgent. If the embedding model is unavailable, keep every ticket and route it to human review with category and priority empty. Do not write a label that the model did not score. When the model is up and a safety pattern matches, the queue can still show Urgent, including when the embedding said Low or Medium, and `needs_review` stays yes until a person confirms it.
 - Each day, watch review rate, Urgent rate, safety-hit rate, the margin histogram, and latency. Alert when one of those moves, not when a leaderboard accuracy number moves.
 - Each week, audit every safety hit, a slice of auto-labeled Low (missed fraud showed up as Low), and a random slice of the rest. Agreement with that auditor, a month later, is how you know the system still behaves.
 - Do not train a classifier on the rule labels and then quote accuracy against those same rules. If a real gold set is labeled later, train on a frozen encoder, calibrate the margins on a validation slice, and keep the safety rules as a backstop.

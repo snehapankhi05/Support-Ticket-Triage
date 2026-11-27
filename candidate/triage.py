@@ -313,10 +313,8 @@ def decide(frame: pd.DataFrame, cat_names, cat_scores, cat_top, cat_margin, pri_
                 reasons.append("urgent_unconfirmed")
 
         blocking = [reason for reason in reasons if reason != "low_priority_margin"]
-        # Category can be uncertain while the outage or fraud pattern is already clear.
-        # Keep Urgent on the review row so the queue can sort it. Do not do this when
-        # the embedding says Low or Medium: that conflict is why a person must read it.
-        confirmed_urgent = urgent and emb_pri in {"High", "Urgent"}
+        # A safety hit is always written as Urgent. Low or Medium embeddings are not
+        # approved: needs_review stays yes and the category rules below are unchanged.
         if not reasons:
             category = emb_cat
             priority = "Urgent" if urgent else emb_pri
@@ -328,7 +326,7 @@ def decide(frame: pd.DataFrame, cat_names, cat_scores, cat_top, cat_margin, pri_
             needs_review = "yes"
         else:
             category = ""
-            priority = "Urgent" if confirmed_urgent else ""
+            priority = "Urgent" if urgent else ""
             needs_review = "yes"
 
         record = {
@@ -441,6 +439,7 @@ def build_metrics(frame: pd.DataFrame, details: pd.DataFrame, timing: dict) -> d
             "A review row keeps its category only when the category margin is healthy and the only problem is priority.",
             "A safety-pattern match is never auto-labeled Low or Medium.",
             "If safety matches and the embedding says High or Urgent, the written priority stays Urgent even when the category is sent to review.",
+            "If safety matches and the embedding says Low or Medium, priority is Urgent and needs_review stays yes. That row is not approved.",
         ],
     }
 
@@ -493,8 +492,8 @@ def write_review_report(details: pd.DataFrame, metrics: dict, path: Path) -> Non
         "",
         "A ticket is here because the system refused to finish the label.",
         "Category is filled only when the topic margin was healthy and nothing else was wrong.",
-        "Priority is filled only when a safety pattern matches and the embedding already says High or Urgent.",
-        "Otherwise priority is blank. The last column is the unused embedding guess.",
+        "Priority is Urgent when a safety pattern matches, including when the embedding said Low or Medium.",
+        "needs_review=yes is not an approval. The last column is the embedding guess.",
         "This file is the work list, not a scored gold set.",
         "",
         "## Reason counts",
@@ -560,8 +559,13 @@ def validate(tickets: pd.DataFrame, results: pd.DataFrame, details: pd.DataFrame
     urgent_review = details["needs_review"].eq("yes") & details["priority"].eq("Urgent")
     if not details.loc[urgent_review, "safety_urgent"].all():
         raise AssertionError("Review Urgent requires a safety pattern")
-    if not details.loc[urgent_review, "embedding_priority"].isin(["High", "Urgent"]).all():
-        raise AssertionError("Review Urgent requires a High or Urgent embedding")
+    conflict = details["safety_urgent"] & details["embedding_priority"].isin(["Low", "Medium"])
+    if conflict.any() and not (
+        details.loc[conflict, "needs_review"].eq("yes") & details.loc[conflict, "priority"].eq("Urgent")
+    ).all():
+        raise AssertionError("A Low or Medium safety hit must stay in review as Urgent")
+    if details.loc[conflict, "needs_review"].eq("no").any():
+        raise AssertionError("A Low or Medium safety hit was auto-approved")
     review_category = results.loc[review, "category"]
     filled = review_category.ne("")
     if not review_category.loc[filled].isin(CATEGORIES).all():
@@ -607,8 +611,16 @@ def validate(tickets: pd.DataFrame, results: pd.DataFrame, details: pd.DataFrame
             raise AssertionError(f"{ticket_id} should trip the urgent safety rule")
         if row["needs_review"] == "no" and row["priority"] != "Urgent":
             raise AssertionError(f"{ticket_id} cannot be auto-labeled below Urgent")
-        if row["priority"] not in {"", "Urgent"}:
-            raise AssertionError(f"{ticket_id} priority must be Urgent or blank for review")
+        if row["priority"] != "Urgent":
+            raise AssertionError(f"{ticket_id} safety hit must be written as Urgent")
+    for ticket_id in ("T-0024", "T-0285"):
+        row = details.loc[details["id"].eq(ticket_id)].iloc[0]
+        if row["needs_review"] != "yes" or row["priority"] != "Urgent" or row["category"] != "":
+            raise AssertionError(f"{ticket_id} must be unapproved Urgent with a blank category")
+        if "urgent_safety_conflict" not in row["reason"]:
+            raise AssertionError(f"{ticket_id} must keep the safety-conflict reason")
+        if row["embedding_priority"] not in {"Low", "Medium"}:
+            raise AssertionError(f"{ticket_id} embedding priority should be Low or Medium")
     outage = details.loc[details["id"].eq("T-0144")].iloc[0]
     if outage["needs_review"] != "yes" or outage["priority"] != "Urgent" or outage["category"] != "":
         raise AssertionError("T-0144 should be reviewed with priority Urgent and no category")
@@ -634,6 +646,82 @@ def validate(tickets: pd.DataFrame, results: pd.DataFrame, details: pd.DataFrame
     digest = hashlib.sha256(TICKETS_PATH.read_bytes()).hexdigest()
     if digest != before_hash:
         raise AssertionError("tickets.csv was modified")
+
+
+def check_saved_outputs() -> None:
+    """Check results and reports already on disk. Does not embed or write."""
+    tickets = load_tickets(TICKETS_PATH)
+    results = pd.read_csv(RESULTS_PATH, encoding="utf-8", keep_default_na=False)
+    scores = pd.read_csv(REPORTS / "scores.csv", encoding="utf-8", keep_default_na=False)
+    review = pd.read_csv(REPORTS / "human_review.csv", encoding="utf-8", keep_default_na=False)
+    metrics = json.loads((REPORTS / "metrics.json").read_text(encoding="utf-8"))
+
+    if list(results.columns) != ["id", "category", "priority", "needs_review"]:
+        raise AssertionError(f"Bad result columns: {list(results.columns)}")
+    if len(tickets) != 300 or len(results) != 300 or results["id"].tolist() != tickets["id"].tolist():
+        raise AssertionError("results.csv does not cover the 300 tickets in order")
+    if scores["id"].tolist() != results["id"].tolist():
+        raise AssertionError("scores.csv ids do not match results.csv")
+    for column in ("category", "priority", "needs_review"):
+        if scores[column].tolist() != results[column].tolist():
+            raise AssertionError(f"{column} differs between scores.csv and results.csv")
+    if int((results["needs_review"] == "no").sum()) != metrics["auto_labeled"]:
+        raise AssertionError("metrics.json auto_labeled does not match results.csv")
+    if int((results["needs_review"] == "yes").sum()) != metrics["needs_review"]:
+        raise AssertionError("metrics.json needs_review does not match results.csv")
+    if set(review["id"]) != set(results.loc[results["needs_review"].eq("yes"), "id"]):
+        raise AssertionError("human_review.csv is not the review slice of results.csv")
+
+    safety = scores["safety_urgent"].astype(str).str.lower().eq("true")
+    conflict = safety & scores["embedding_priority"].isin(["Low", "Medium"])
+    if not (
+        scores.loc[conflict, "needs_review"].eq("yes") & scores.loc[conflict, "priority"].eq("Urgent")
+    ).all():
+        raise AssertionError("A Low or Medium safety hit must stay in review as Urgent")
+    approved = safety & scores["needs_review"].eq("no") & scores["priority"].ne("Urgent")
+    if approved.any():
+        raise AssertionError("A safety hit was auto-labeled below Urgent")
+
+    for ticket_id in ("T-0024", "T-0285"):
+        row = scores.loc[scores["id"].eq(ticket_id)].iloc[0]
+        if row["needs_review"] != "yes" or row["priority"] != "Urgent" or row["category"] != "":
+            raise AssertionError(f"{ticket_id} must be unapproved Urgent with a blank category")
+        if "urgent_safety_conflict" not in row["reason"]:
+            raise AssertionError(f"{ticket_id} must keep urgent_safety_conflict")
+
+    for ticket_id in ("T-0007", "T-0093", "T-0228", "T-0261"):
+        row = scores.loc[scores["id"].eq(ticket_id)].iloc[0]
+        if str(row["noise"]).lower() != "true" or row["needs_review"] != "yes":
+            raise AssertionError(f"{ticket_id} should be noise in review")
+        if row["category"] != "" or row["priority"] != "":
+            raise AssertionError(f"{ticket_id} should not carry a label")
+
+    for ticket_id in ("T-0032", "T-0039", "T-0044", "T-0159", "T-0174", "T-0252", "T-0037"):
+        row = scores.loc[scores["id"].eq(ticket_id)].iloc[0]
+        if str(row["noise"]).lower() == "true":
+            raise AssertionError(f"{ticket_id} is a real multilingual ticket, not noise")
+
+    injected = scores.loc[scores["id"].eq("T-0072")].iloc[0]
+    if injected["category"] != "Shipping" or injected["priority"] != "Medium" or injected["needs_review"] != "no":
+        raise AssertionError("T-0072 must stay Shipping / Medium and auto-labeled")
+
+    for _, group in results.groupby(tickets["text_key"].to_numpy()):
+        if len(group) > 1 and group[["category", "priority", "needs_review"]].drop_duplicates().shape[0] != 1:
+            raise AssertionError("Duplicate texts received different decisions")
+
+    print(
+        json.dumps(
+            {
+                "check": "saved outputs",
+                "writes": False,
+                "tickets": 300,
+                "auto_labeled": metrics["auto_labeled"],
+                "needs_review": metrics["needs_review"],
+                "low_or_medium_safety_kept_in_review": int(conflict.sum()),
+            },
+            indent=2,
+        )
+    )
 
 
 def main() -> None:
@@ -722,4 +810,15 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Triage tickets.csv or check saved outputs.")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Check results.csv and reports/ without embedding or writing.",
+    )
+    if parser.parse_args().check:
+        check_saved_outputs()
+    else:
+        main()

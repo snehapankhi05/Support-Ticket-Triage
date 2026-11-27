@@ -5,8 +5,8 @@
   "auto_label_rate": 0.7566666666666667,
   "review_rate": 0.24333333333333335,
   "review_category_kept": 35,
-  "review_priority_urgent": 1,
-  "review_fully_blank": 37,
+  "review_priority_urgent": 4,
+  "review_fully_blank": 34,
   "noise_tickets": 4,
   "safety_urgent_tickets": 27,
   "review_reason_counts": {
@@ -81,12 +81,12 @@
   },
   "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
   "timing_seconds": {
-    "model_init_seconds": 1.585,
-    "first_embed_seconds": 8.645,
-    "steady_state_embed_seconds": 8.538,
-    "prototype_and_score_seconds": 0.7,
-    "total_seconds": 20.789,
-    "steady_state_tickets_per_second": 35.14
+    "model_init_seconds": 1.576,
+    "first_embed_seconds": 7.294,
+    "steady_state_embed_seconds": 6.024,
+    "prototype_and_score_seconds": 0.71,
+    "total_seconds": 16.854,
+    "steady_state_tickets_per_second": 49.8
   },
   "notes": [
     "No ground-truth labels exist. Cohen's kappa is agreement between two automatic methods, not accuracy.",
@@ -95,6 +95,7 @@
     "Urgent is auto-applied only when a safety pattern matches. An embedding-only Urgent is sent to review.",
     "A review row keeps its category only when the category margin is healthy and the only problem is priority.",
     "A safety-pattern match is never auto-labeled Low or Medium.",
-    "If safety matches and the embedding says High or Urgent, the written priority stays Urgent even when the category is sent to review."
+    "If safety matches and the embedding says High or Urgent, the written priority stays Urgent even when the category is sent to review.",
+    "If safety matches and the embedding says Low or Medium, priority is Urgent and needs_review stays yes. That row is not approved."
   ]
 }
